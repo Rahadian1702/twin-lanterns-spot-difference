@@ -1,16 +1,17 @@
-// Twin Lanterns — a spot-the-difference game in three hand-painted scenes.
+// Abyssal Reef — a spot-the-difference dive in five hand-painted scenes.
 // Click a difference on either panel; markers ring it on both. Wrong clicks
-// cost time, hints are scarce, and each scene hides its differences better.
+// cost oxygen (time), hints are scarce, and each depth hides its
+// differences better than the last.
 import { W, H } from './paint.js';
-import { harbor } from './scene-harbor.js';
-import { market } from './scene-market.js';
-import { observatory } from './scene-observatory.js';
-import { festival } from './scene-festival.js';
-import { garden } from './scene-garden.js';
+import { shallows } from './scene-shallows.js';
+import { kelpForest } from './scene-kelp.js';
+import { wreck } from './scene-wreck.js';
+import { abyss } from './scene-abyss.js';
+import { glowReef } from './scene-glowreef.js';
 import { sound } from './audio.js';
 
-const SCENES = [harbor, market, observatory, festival, garden];
-const DIFFICULTY = ['Warm-up', 'Busy', 'Sneaky', 'Crowded', 'Finale'];
+const SCENES = [shallows, kelpForest, wreck, abyss, glowReef];
+const DIFFICULTY = ['Warm-up dive', 'Busy fronds', 'Sneaky wreck', 'Black dark', 'Finale glow'];
 const $ = (id) => document.getElementById(id);
 const panels = [$('left'), $('right')];
 const offscreens = [document.createElement('canvas'), document.createElement('canvas')];
@@ -210,17 +211,17 @@ function endScene(won) {
     const bonus = Math.ceil(state.timeLeft) * 5;
     state.score += bonus;
     sound.win();
-    $('overlay-title').textContent = last ? 'Every lantern lit. You win!' : `${scene().name} — cleared!`;
+    $('overlay-title').textContent = last ? 'The whole reef mapped. You win!' : `${scene().name} — cleared!`;
     $('overlay-text').textContent = last
-      ? `All five scenes solved. Final score ${state.score}, including a ${bonus}-point time bonus. The twins have no secrets left.`
-      : `All ${scene().diffs.length} differences found with ${Math.ceil(state.timeLeft)}s to spare (+${bonus} bonus). Score ${state.score}. The next scene hides its differences better.`;
+      ? `All five depths solved, 64 differences in all. Final score ${state.score}, including a ${bonus}-point oxygen bonus. The twin reef has no secrets left.`
+      : `All ${scene().diffs.length} differences found with ${Math.ceil(state.timeLeft)}s of oxygen to spare (+${bonus} bonus). Score ${state.score}. The next depth hides its differences better.`;
     $('start-btn').textContent = last ? 'Play again' : 'Next scene';
   } else {
     sound.lose();
-    $('overlay-title').textContent = 'The lanterns burned out…';
+    $('overlay-title').textContent = 'Out of oxygen…';
     $('overlay-text').textContent =
       `${remaining()} difference${remaining() === 1 ? '' : 's'} stayed hidden in ${scene().name}. ` +
-      `Score so far ${state.score}. Study the busy corners first, and spend hints late.`;
+      `Score so far ${state.score}. Study the glowing corners first, and spend hints late.`;
     $('start-btn').textContent = 'Retry this scene';
   }
   $('overlay').classList.remove('hidden');
@@ -286,7 +287,7 @@ function useHint() {
   state.hintTarget = open[Math.floor(Math.random() * open.length)];
   state.hintUntil = performance.now() + 2600;
   sound.hint();
-  say('A lantern flares near one hidden difference…');
+  say('Sonar pings near one hidden difference…');
   refreshHud();
 }
 
@@ -294,7 +295,7 @@ function togglePause() {
   if (!state.playing) return;
   state.paused = !state.paused;
   $('pause-btn').textContent = state.paused ? 'Resume' : 'Pause';
-  say(state.paused ? 'Paused. The twins wait.' : 'Click a difference on either picture.');
+  say(state.paused ? 'Paused. The reef waits.' : 'Click a difference on either picture.');
 }
 
 panels.forEach((canvas, i) => {
@@ -385,10 +386,11 @@ function loop(now) {
 // so the entry screenshots show markers, the counter and unfound differences.
 function stageShot(kind) {
   const plan = {
-    cover: { scene: 3, found: 5, time: 214, score: 4825 },
-    market: { scene: 1, found: 5, time: 158, score: 1425 },
-    hint: { scene: 4, found: 6, time: 231, score: 6910 },
-    finale: { scene: 4, found: 10, time: 96, score: 8240 },
+    cover: { scene: 4, found: 6, time: 187, score: 6930 },
+    wreck: { scene: 2, found: 5, time: 164, score: 2980 },
+    hint: { scene: 3, found: 6, time: 142, score: 5140 },
+    kelp: { scene: 1, found: 5, time: 121, score: 1760 },
+    shallows: { scene: 0, found: 4, time: 132, score: 1150 },
   }[kind];
   if (!plan) return false;
   loadScene(plan.scene, false);
@@ -404,7 +406,7 @@ function stageShot(kind) {
     state.hints = 2;
     state.hintTarget = scene().diffs[plan.found];
     state.hintUntil = performance.now() + 60000;
-    say('A lantern flares near one hidden difference…');
+    say('Sonar pings near one hidden difference…');
   } else {
     say(`${remaining()} to go — keep comparing.`);
   }

@@ -21,4 +21,4 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(404).end('not found');
   }
-}).listen(port, () => console.log(`Twin Lanterns at http://localhost:${port}`));
+}).listen(port, () => console.log(`Abyssal Reef at http://localhost:${port}`));
