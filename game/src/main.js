@@ -5,9 +5,12 @@ import { W, H } from './paint.js';
 import { harbor } from './scene-harbor.js';
 import { market } from './scene-market.js';
 import { observatory } from './scene-observatory.js';
+import { festival } from './scene-festival.js';
+import { garden } from './scene-garden.js';
 import { sound } from './audio.js';
 
-const SCENES = [harbor, market, observatory];
+const SCENES = [harbor, market, observatory, festival, garden];
+const DIFFICULTY = ['Warm-up', 'Busy', 'Sneaky', 'Crowded', 'Finale'];
 const $ = (id) => document.getElementById(id);
 const panels = [$('left'), $('right')];
 const offscreens = [document.createElement('canvas'), document.createElement('canvas')];
@@ -26,6 +29,8 @@ const state = {
   hintUntil: 0,
   hintTarget: null,
   ripples: [],
+  particles: [],
+  floaters: [],
   crosshair: { x: W / 2, y: H / 2, panel: 1, visible: false },
   lastTick: 0,
 };
@@ -85,6 +90,35 @@ function draw(now) {
     }
   });
   state.ripples = state.ripples.filter((r) => now - r.at < 700);
+  // confetti sparks bursting from each find, mirrored on both panels
+  for (const canvas of panels) {
+    const ctx = canvas.getContext('2d');
+    for (const p of state.particles) {
+      const t = (now - p.at) / 900;
+      if (t > 1) continue;
+      const x = p.x + p.vx * t * 90;
+      const y = p.y + p.vy * t * 90 + t * t * 70;
+      ctx.globalAlpha = 1 - t;
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(x, y, 3.4 * (1 - t * 0.5), 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    // floating score text rising from the find
+    for (const f of state.floaters) {
+      const t = (now - f.at) / 1100;
+      if (t > 1) continue;
+      ctx.globalAlpha = 1 - t * t;
+      ctx.font = 'bold 26px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(20,14,40,0.85)';
+      ctx.strokeText(f.text, f.x, f.y - 34 - t * 46);
+      ctx.fillStyle = '#5ee0c0';
+      ctx.fillText(f.text, f.x, f.y - 34 - t * 46);
+    }
+    ctx.globalAlpha = 1;
+  }
+  state.particles = state.particles.filter((p) => now - p.at < 950);
+  state.floaters = state.floaters.filter((f) => now - f.at < 1150);
 }
 
 function marker(ctx, x, y, r, now) {
@@ -115,7 +149,7 @@ function marker(ctx, x, y, r, now) {
 
 function refreshHud() {
   $('scene-name').textContent =
-    `Scene ${state.sceneIndex + 1} of ${SCENES.length} · ${scene().name}`;
+    `Scene ${state.sceneIndex + 1} of ${SCENES.length} · ${scene().name} · ${DIFFICULTY[state.sceneIndex]}`;
   $('counter').textContent = remaining();
   $('pips').innerHTML = scene().diffs
     .map((d) => `<i class="${state.found.has(d.id) ? 'found' : ''}"></i>`).join('');
@@ -152,6 +186,8 @@ function loadScene(index, keepScore = true) {
   state.timeLeft = scene().time;
   state.hintTarget = null;
   state.ripples = [];
+  state.particles = [];
+  state.floaters = [];
   if (!keepScore) state.score = 0;
   paintPanels();
   refreshHud();
@@ -176,7 +212,7 @@ function endScene(won) {
     sound.win();
     $('overlay-title').textContent = last ? 'Every lantern lit. You win!' : `${scene().name} — cleared!`;
     $('overlay-text').textContent = last
-      ? `All three scenes solved. Final score ${state.score}, including a ${bonus}-point time bonus. The twins have no secrets left.`
+      ? `All five scenes solved. Final score ${state.score}, including a ${bonus}-point time bonus. The twins have no secrets left.`
       : `All ${scene().diffs.length} differences found with ${Math.ceil(state.timeLeft)}s to spare (+${bonus} bonus). Score ${state.score}. The next scene hides its differences better.`;
     $('start-btn').textContent = last ? 'Play again' : 'Next scene';
   } else {
@@ -198,6 +234,16 @@ function findDifference(d, x, y) {
   const points = 100 + (state.streak - 1) * 25;
   state.score += points;
   state.ripples.push({ x: d.x, y: d.y, at: performance.now() });
+  const sparkColors = ['#5ee0c0', '#ffb84d', '#ff8ab0', '#ffd98a', '#ffffff'];
+  for (let i = 0; i < 22; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = 0.35 + Math.random() * 0.85;
+    state.particles.push({
+      x: d.x, y: d.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 0.55,
+      at: performance.now(), color: sparkColors[i % sparkColors.length],
+    });
+  }
+  state.floaters.push({ x: d.x, y: d.y, at: performance.now(), text: `+${points}` });
   if (state.hintTarget === d) state.hintTarget = null;
   sound.found(state.streak);
   toast(`${d.label}  +${points}`);
@@ -339,10 +385,10 @@ function loop(now) {
 // so the entry screenshots show markers, the counter and unfound differences.
 function stageShot(kind) {
   const plan = {
-    cover: { scene: 0, found: 4, time: 132, score: 475 },
+    cover: { scene: 3, found: 5, time: 214, score: 4825 },
     market: { scene: 1, found: 5, time: 158, score: 1425 },
-    hint: { scene: 2, found: 6, time: 171, score: 2680 },
-    finale: { scene: 2, found: 9, time: 64, score: 3310 },
+    hint: { scene: 4, found: 6, time: 231, score: 6910 },
+    finale: { scene: 4, found: 10, time: 96, score: 8240 },
   }[kind];
   if (!plan) return false;
   loadScene(plan.scene, false);
